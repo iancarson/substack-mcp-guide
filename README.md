@@ -11,10 +11,12 @@ MCP (Model Context Protocol) is Anthropic's open standard that lets AI assistant
 With a Substack MCP connected to Claude Desktop or Claude Code, you can:
 
 - **Draft and publish posts** — "Draft a newsletter issue about [topic] and save it as a Substack draft"
-- **Manage Notes** — "Write and schedule 5 Notes based on this week's newsletter"
+- **Browse Notes** — "Show me recent Notes from publications I follow"
 - **Read your archive** — "Summarize the themes from my last 10 newsletters"
-- **Analyze engagement** — "Which of my recent Notes got the most engagement?"
-- **Bulk operations** — "Import these 20 Note drafts and schedule them across next month"
+- **Analyze engagement** — "Which newsletter posts produced the most signups?"
+- **Work with subscribers** — "Export subscribers who joined in the last 30 days"
+
+Capabilities vary by implementation; check the comparison below before choosing a server.
 
 ---
 
@@ -24,7 +26,7 @@ There are currently **4 active Substack MCP implementations** on GitHub. They di
 
 | Server | Repo | Best For | Auth Method | Active? |
 |---|---|---|---|---|
-| **marcomoauro/substack-mcp** | [GitHub](https://github.com/marcomoauro/substack-mcp) | Full post management, drafts, publishing | Substack API token | ✅ Yes |
+| **marcomoauro/substack-mcp** | [GitHub](https://github.com/marcomoauro/substack-mcp) | Publishing, readers, subscribers, analytics | Browser session | ✅ Yes |
 | **arthurcolle/substack-mcp** | [GitHub](https://github.com/arthurcolle/substack-mcp) | Claude Code integration, live blogging | Cookie session | ✅ Yes |
 | **michalnaka/mcp-substack** | [GitHub](https://github.com/michalnaka/mcp-substack) | Reading/parsing posts for research | Public RSS | ✅ Yes |
 | **postcli/substack** | [GitHub](https://github.com/postcli) | Notes + social interactions | Session cookie | ✅ Yes |
@@ -50,10 +52,11 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "substack": {
       "command": "npx",
-      "args": ["-y", "@marcomoauro/substack-mcp"],
+      "args": ["-y", "substack-mcp@latest"],
       "env": {
-        "SUBSTACK_API_KEY": "your-api-key-here",
-        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com"
+        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "your-session-token",
+        "SUBSTACK_USER_ID": "your-user-id"
       }
     }
   }
@@ -67,9 +70,17 @@ Add to your `claude_desktop_config.json`:
 
 ### Step 3: Get your Substack credentials
 
-1. Log into your Substack publication
-2. Go to Settings → Publication Details → scroll to "API"
-3. Copy your API key (or use cookie-based auth for servers that require it)
+`marcomoauro/substack-mcp` uses your authenticated web session; Substack does not issue an API key
+for these operations. Log into your publication and open the browser developer tools:
+
+1. In **Network**, filter to **Fetch/XHR** and reload the dashboard.
+2. Open an authenticated request and find `substack.sid` or `connect.sid` in its `Cookie` request
+   header. Copy only that cookie's value as `SUBSTACK_SESSION_TOKEN`.
+3. Find a successful `publication_user` request and copy the numeric `user.id` from its JSON
+   response as `SUBSTACK_USER_ID`.
+
+Treat the session token like a password. The upstream project has a more detailed
+[credential guide](https://github.com/marcomoauro/substack-mcp#1-collect-your-substack-credentials).
 
 ### Step 4: Restart Claude Desktop and test
 
@@ -83,19 +94,26 @@ Add to your `claude_desktop_config.json`:
 ## Quick Setup: Claude Code
 
 ```bash
-claude mcp add substack-mcp -- npx -y @marcomoauro/substack-mcp
+claude mcp add --scope user substack-mcp \
+  -e SUBSTACK_PUBLICATION_URL=https://yourname.substack.com \
+  -e SUBSTACK_SESSION_TOKEN=your-session-token \
+  -e SUBSTACK_USER_ID=your-user-id \
+  -- npx -y substack-mcp@latest
 ```
 
-Or add to your project's `.claude/mcp.json`:
+Or add to your project's `.mcp.json`:
 
 ```json
 {
-  "substack": {
-    "command": "npx",
-    "args": ["-y", "@marcomoauro/substack-mcp"],
-    "env": {
-      "SUBSTACK_API_KEY": "your-api-key",
-      "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com"
+  "mcpServers": {
+    "substack": {
+      "command": "npx",
+      "args": ["-y", "substack-mcp@latest"],
+      "env": {
+        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "your-session-token",
+        "SUBSTACK_USER_ID": "your-user-id"
+      }
     }
   }
 }
@@ -123,11 +141,13 @@ Substack MCP servers handle Substack content only. If you want to simultaneously
 
 ### 2. Session auth is fragile
 
-Several Substack MCP servers use cookie/session authentication, which breaks when Substack rotates your session (typically every 30–90 days). You'll periodically need to re-authenticate manually.
+Several Substack MCP servers use cookie/session authentication. When Substack rotates or invalidates
+your session, you'll need to sign in again and update the token in your MCP configuration.
 
-### 3. No built-in analytics or subscriber attribution
+### 3. Analytics capabilities vary by server
 
-MCP gives you publishing access. It doesn't tell you which Notes drove subscriber growth, which platform converted the most readers, or when your audience is most active.
+`marcomoauro/substack-mcp` exposes publication analytics, post metrics, and subscriber exports.
+Cross-platform attribution still requires a separate analytics or distribution system.
 
 ### 4. You're the maintainer
 
@@ -180,7 +200,9 @@ Not as of 2026. All current Substack MCP servers are community-built. Substack h
 
 ### Can MCP schedule Substack Notes automatically?
 
-With the right setup, yes. Claude can use the MCP to create and publish Notes on command — but scheduling ahead of time requires either prompting Claude at the right moment or setting up additional automation (n8n, cron jobs, etc.). [Narrareach](https://narrareach.com/features/substack-mcp-integration) handles reliable cloud scheduling natively.
+Not with `marcomoauro/substack-mcp`: it can read Notes and restack them, but it does not create Notes
+or schedule future publication. Other servers may expose different capabilities. [Narrareach](https://narrareach.com/features/substack-mcp-integration)
+handles cloud scheduling natively.
 
 ### What's the difference between Substack MCP and the Narrareach API?
 
