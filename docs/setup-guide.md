@@ -8,29 +8,34 @@ Step-by-step instructions for connecting a Substack MCP server to Claude Desktop
 
 Before starting:
 - Claude Desktop (Pro plan) or Claude Code installed
-- Node.js 18+ installed (`node --version` to check)
+- Node.js 22+ installed (`node --version` to check)
 - Your Substack publication URL
-- Your Substack API key (or session cookie, depending on server)
+- Your Substack session token and user ID
 
 ---
 
-## Getting Your Substack API Key
+## Getting Your Substack Credentials
 
-1. Go to your Substack publication dashboard
-2. Click **Settings** in the left sidebar
-3. Scroll to the **Integrations** or **API** section
-4. Copy the API key shown
+`marcomoauro/substack-mcp` uses three values: your publication URL, a browser session token, and
+your numeric Substack user ID. Substack does not provide an API key for the web operations this
+server exposes.
 
-If no API key is visible, your Substack plan may not expose one. In that case, use a session cookie-based server (arthurcolle or postcli).
+1. Log into Substack and open your publication dashboard.
+2. Open browser developer tools, select **Network**, filter to **Fetch/XHR**, and reload the page.
+3. Open a successful authenticated request. Under **Request Headers**, locate the `Cookie` header
+   and copy only the value of `substack.sid` or `connect.sid`. This is
+   `SUBSTACK_SESSION_TOKEN`.
+4. Find a successful `publication_user` request. In its JSON response, copy the numeric `id` inside
+   the `user` object. This is `SUBSTACK_USER_ID`.
 
-### Getting a Session Cookie (for cookie-based servers)
+If both cookie names appear with different values, test them separately with a read-only request
+such as listing your drafts. Never paste a session token or a complete `Cookie` header into an
+issue. See the upstream project's
+[credential guide](https://github.com/marcomoauro/substack-mcp#1-collect-your-substack-credentials)
+if your browser UI differs.
 
-1. Log into Substack in Chrome
-2. Open DevTools (F12) → Application tab → Cookies
-3. Find `substack.sid` — this is your session token
-4. Copy the value
-
-**Warning:** Session cookies expire every 30–90 days. You will need to update your config when they do.
+**Warning:** Treat the session token like a password. If Substack rotates or invalidates the
+session, sign in again and repeat these steps.
 
 ---
 
@@ -53,10 +58,11 @@ Open the file (create it if it doesn't exist) and add:
   "mcpServers": {
     "substack": {
       "command": "npx",
-      "args": ["-y", "@marcomoauro/substack-mcp"],
+      "args": ["-y", "substack-mcp@latest"],
       "env": {
-        "SUBSTACK_API_KEY": "paste-your-api-key-here",
-        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com"
+        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "your-session-token",
+        "SUBSTACK_USER_ID": "your-user-id"
       }
     }
   }
@@ -73,7 +79,8 @@ In a new Claude conversation, type:
 
 > "List my recent Substack drafts"
 
-If connected correctly, Claude will return your actual drafts. If you see an error, check your API key and restart.
+If connected correctly, Claude will return your actual drafts. If you see an error, check all three
+credential values and restart.
 
 ---
 
@@ -82,23 +89,28 @@ If connected correctly, Claude will return your actual drafts. If you see an err
 ### Option A: One-line add
 
 ```bash
-claude mcp add substack -- npx -y @marcomoauro/substack-mcp \
-  SUBSTACK_API_KEY=your-key \
-  SUBSTACK_PUBLICATION_URL=https://yourname.substack.com
+claude mcp add --scope project substack \
+  -e SUBSTACK_PUBLICATION_URL=https://yourname.substack.com \
+  -e SUBSTACK_SESSION_TOKEN=your-session-token \
+  -e SUBSTACK_USER_ID=your-user-id \
+  -- npx -y substack-mcp@latest
 ```
 
 ### Option B: Project config file
 
-Create `.claude/mcp.json` in your project root:
+Create `.mcp.json` in your project root:
 
 ```json
 {
-  "substack": {
-    "command": "npx",
-    "args": ["-y", "@marcomoauro/substack-mcp"],
-    "env": {
-      "SUBSTACK_API_KEY": "your-api-key",
-      "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com"
+  "mcpServers": {
+    "substack": {
+      "command": "npx",
+      "args": ["-y", "substack-mcp@latest"],
+      "env": {
+        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "your-session-token",
+        "SUBSTACK_USER_ID": "your-user-id"
+      }
     }
   }
 }
@@ -133,13 +145,16 @@ Cursor uses the same config format as Claude Desktop.
 Node.js is not installed or not in your PATH. Install from nodejs.org and restart your terminal.
 
 ### "Authentication failed"
-Your API key is wrong or expired. Get a fresh key from Substack settings.
+One of the three configured values is missing or stale. Check the publication URL and user ID; if
+the session has expired, sign in again and collect a fresh session token.
 
 ### "Cannot find module"
-The npx package hasn't been downloaded yet. Run `npx -y @marcomoauro/substack-mcp` in your terminal first to cache it.
+The npx package hasn't been downloaded yet. Run `npx -y substack-mcp@latest` in your terminal first
+to cache it.
 
 ### "Session expired" (cookie-based servers)
-Your `substack.sid` cookie has rotated. Get a fresh session cookie from your browser and update the config.
+Your Substack session has been invalidated. Get a fresh session token from your browser and update
+the config.
 
 ---
 
@@ -152,10 +167,11 @@ You can run multiple servers simultaneously:
   "mcpServers": {
     "substack-publish": {
       "command": "npx",
-      "args": ["-y", "@marcomoauro/substack-mcp"],
+      "args": ["-y", "substack-mcp@latest"],
       "env": {
-        "SUBSTACK_API_KEY": "your-key",
-        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com"
+        "SUBSTACK_PUBLICATION_URL": "https://yourname.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "your-session-token",
+        "SUBSTACK_USER_ID": "your-user-id"
       }
     },
     "substack-research": {
@@ -173,10 +189,10 @@ This gives you both publishing tools and research/reading tools in one Claude se
 
 ## Security Notes
 
-- **Never commit your API key or session cookie to a public repo** — use environment variables
-- Store credentials in `.env` and reference them: `"SUBSTACK_API_KEY": "${SUBSTACK_API_KEY}"`
-- If using `.env`, load it before running Claude: `source .env && claude`
-- Rotate your Substack API key if you ever accidentally expose it
+- **Never commit your session token to a public repo** — treat it like a password
+- Prefer your MCP client's supported secret-management mechanism over putting credentials in a
+  project-level file
+- If you accidentally expose a session token, sign out of Substack sessions and obtain a new one
 
 ---
 

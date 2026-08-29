@@ -1,6 +1,6 @@
 {
   "_comment": "Substack MCP configurations for Claude Desktop, Claude Code, and Cursor.",
-  "_instructions": "Copy the relevant section into your claude_desktop_config.json or .claude/mcp.json. Replace placeholder values with your actual credentials.",
+  "_instructions": "Copy the relevant section into your claude_desktop_config.json or project-level .mcp.json. Replace placeholder values with your actual credentials.",
 
   "examples": {
 
@@ -8,10 +8,11 @@
       "mcpServers": {
         "substack": {
           "command": "npx",
-          "args": ["-y", "@marcomoauro/substack-mcp"],
+          "args": ["-y", "substack-mcp@latest"],
           "env": {
-            "SUBSTACK_API_KEY": "YOUR_SUBSTACK_API_KEY",
-            "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com"
+            "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com",
+            "SUBSTACK_SESSION_TOKEN": "YOUR_SUBSTACK_SESSION_TOKEN",
+            "SUBSTACK_USER_ID": "YOUR_SUBSTACK_USER_ID"
           }
         }
       }
@@ -21,10 +22,11 @@
       "mcpServers": {
         "substack-publish": {
           "command": "npx",
-          "args": ["-y", "@marcomoauro/substack-mcp"],
+          "args": ["-y", "substack-mcp@latest"],
           "env": {
-            "SUBSTACK_API_KEY": "YOUR_SUBSTACK_API_KEY",
-            "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com"
+            "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com",
+            "SUBSTACK_SESSION_TOKEN": "YOUR_SUBSTACK_SESSION_TOKEN",
+            "SUBSTACK_USER_ID": "YOUR_SUBSTACK_USER_ID"
           }
         },
         "substack-research": {
@@ -48,25 +50,29 @@
     },
 
     "claude_code_project_config": {
-      "substack": {
-        "command": "npx",
-        "args": ["-y", "@marcomoauro/substack-mcp"],
-        "env": {
-          "SUBSTACK_API_KEY": "YOUR_SUBSTACK_API_KEY",
-          "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com"
+      "mcpServers": {
+        "substack": {
+          "command": "npx",
+          "args": ["-y", "substack-mcp@latest"],
+          "env": {
+            "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com",
+            "SUBSTACK_SESSION_TOKEN": "YOUR_SUBSTACK_SESSION_TOKEN",
+            "SUBSTACK_USER_ID": "YOUR_SUBSTACK_USER_ID"
+          }
         }
       }
     },
 
     "env_file_reference": {
-      "_note": "Best practice: store secrets in .env and reference them",
+      "_note": "Use only if your MCP client supports environment-variable expansion in JSON",
       "mcpServers": {
         "substack": {
           "command": "npx",
-          "args": ["-y", "@marcomoauro/substack-mcp"],
+          "args": ["-y", "substack-mcp@latest"],
           "env": {
-            "SUBSTACK_API_KEY": "${SUBSTACK_API_KEY}",
-            "SUBSTACK_PUBLICATION_URL": "${SUBSTACK_PUBLICATION_URL}"
+            "SUBSTACK_PUBLICATION_URL": "${SUBSTACK_PUBLICATION_URL}",
+            "SUBSTACK_SESSION_TOKEN": "${SUBSTACK_SESSION_TOKEN}",
+            "SUBSTACK_USER_ID": "${SUBSTACK_USER_ID}"
           }
         }
       }

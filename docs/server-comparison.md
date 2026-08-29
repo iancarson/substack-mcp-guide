@@ -8,26 +8,30 @@ Detailed breakdown of every active Substack MCP server in 2026.
 
 **Repo:** https://github.com/marcomoauro/substack-mcp
 **Maintained:** Yes
-**Install:** `npx -y @marcomoauro/substack-mcp`
+**Install:** `npx -y substack-mcp@latest`
 
 ### What it does
-The most complete Substack MCP server. Covers the full post management lifecycle:
+Exposes 27 tools across publishing, readers, subscribers, and analytics:
 - Create, edit, and delete drafts
 - Publish posts (free and paid)
-- Manage post metadata (title, subtitle, cover image, section)
-- Schedule posts for future publication
-- List and retrieve existing posts
+- Manage post metadata (title, subtitle, audience, cover image, and URL slug)
+- Upload images and work with structured post bodies
+- List drafts, published posts, and already-scheduled posts
+- Read feeds and Notes, restack Notes, and comment on posts
+- Query subscribers, post metrics, and publication analytics
 
 ### Authentication
-Uses Substack's API token. More stable than cookie-based auth — tokens don't rotate as frequently as sessions.
+Uses an authenticated Substack browser session, plus the publication URL and numeric user ID.
+Substack does not provide a public API or API token for these operations.
 
 ### Best for
 Writers who want to use Claude for drafting and publishing Substack newsletters. The primary use case is: "Claude, write my newsletter draft about [topic] and save it to Substack."
 
 ### Limitations
-- Focuses on newsletter posts, not Notes specifically
+- Can read and restack Notes, but cannot create Notes
+- Can list already-scheduled posts, but cannot schedule future publication
 - No cross-posting to other platforms
-- No analytics tools
+- Session authentication must be refreshed if Substack invalidates it
 
 ### Config
 ```json
@@ -35,10 +39,11 @@ Writers who want to use Claude for drafting and publishing Substack newsletters.
   "mcpServers": {
     "substack": {
       "command": "npx",
-      "args": ["-y", "@marcomoauro/substack-mcp"],
+      "args": ["-y", "substack-mcp@latest"],
       "env": {
-        "SUBSTACK_API_KEY": "YOUR_API_KEY",
-        "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com"
+        "SUBSTACK_PUBLICATION_URL": "https://yourpublication.substack.com",
+        "SUBSTACK_SESSION_TOKEN": "YOUR_SESSION_TOKEN",
+        "SUBSTACK_USER_ID": "YOUR_USER_ID"
       }
     }
   }
@@ -67,8 +72,7 @@ Cookie/session-based. Requires periodic re-authentication when Substack rotates 
 Developers using Claude Code who want to build newsletter automation into their coding workflow. Example: "As part of my project documentation workflow, save a summary as a Substack draft."
 
 ### Limitations
-- Session auth breaks every 30–90 days
-- Requires manual re-auth when session expires
+- Requires manual re-auth when Substack invalidates the session
 - Not suited for long-running automated workflows without re-auth handling
 
 ---
@@ -129,13 +133,12 @@ Writers who want Claude to manage their Notes feed and social interactions. Exam
 |---|---|---|---|---|
 | Create drafts | ✅ | ✅ | ❌ | ❌ |
 | Publish posts | ✅ | ✅ | ❌ | ❌ |
-| Manage Notes | Limited | ❌ | ❌ | ✅ |
+| Manage Notes | Read + restack | ❌ | ❌ | ✅ |
 | Read/parse posts | ✅ | ✅ | ✅ | ✅ |
-| Social interactions | ❌ | ❌ | ❌ | ✅ |
-| Upload images | ❌ | ✅ | ❌ | ❌ |
+| Social interactions | Comments + restacks | ❌ | ❌ | ✅ |
+| Upload images | ✅ | ✅ | ❌ | ❌ |
 | Live blogging | ❌ | ✅ | ❌ | ❌ |
-| Auth type | API token | Session | Public/session | Session |
-| Auth stability | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ |
+| Auth type | Session | Session | Public/session | Session |
 | Cross-posting | ❌ | ❌ | ❌ | ❌ |
 
 ---
@@ -143,7 +146,7 @@ Writers who want Claude to manage their Notes feed and social interactions. Exam
 ## Recommendation by Use Case
 
 **"I want Claude to write and publish my newsletters"**
-→ `marcomoauro/substack-mcp` — most stable API token auth, full post management
+→ `marcomoauro/substack-mcp` — full post management plus image uploads and analytics
 
 **"I'm a developer using Claude Code and want Substack integrated into my workflow"**
 → `arthurcolle/substack-mcp` — built for Claude Code, supports image uploads and live blogging
